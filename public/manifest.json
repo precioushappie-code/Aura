@@ -1,0 +1,23 @@
+{
+  "name": "AURA Jewellery Costing",
+  "short_name": "AURA",
+  "description": "Professional Jewellery Costing & Inventory Tool by Alekya & Anjali",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#1a0510",
+  "theme_color": "#4b132f",
+  "icons": [
+    {
+      "src": "/assets/logo_gold.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/assets/logo_gold.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
