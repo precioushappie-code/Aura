@@ -56,7 +56,7 @@ export default function Home() {
   };
 
   const kpiCards = [
-    { label: 'Stock Value', value: formatGBP(stats.stockValueGBP), icon: '💎', color: 'var(--color-brand-gold)', visible: hasPermission('canViewFinancialReports') || hasPermission('canViewCosts') },
+    { label: 'Stock Value', value: formatGBP(stats.stockValueGBP), icon: '💎', color: 'var(--color-brand-silver)', visible: hasPermission('canViewFinancialReports') || hasPermission('canViewCosts') },
     { label: 'Available', value: `${stats.availableItems}`, subtitle: `of ${stats.totalItems} items`, icon: '📦', color: '#22c55e', visible: true },
     { label: 'Sold', value: `${stats.soldItems}`, subtitle: hasPermission('canViewFinancialReports') ? formatGBP(stats.totalRevenue) : undefined, icon: '🛒', color: '#3b82f6', visible: true },
     { label: 'Profit', value: formatGBP(stats.totalProfit), icon: '📈', color: stats.totalProfit >= 0 ? '#22c55e' : '#ef4444', visible: hasPermission('canViewProfitMargins') },
@@ -151,7 +151,7 @@ export default function Home() {
         <div style={{ background: 'rgba(239, 68, 68, 0.15)', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: '8px', padding: '0.75rem 1rem', marginBottom: 'var(--space-lg)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
           <span>⚠️</span>
           <span style={{ fontSize: '0.9rem' }}>{stats.faultyItems} faulty item{stats.faultyItems > 1 ? 's' : ''} need attention</span>
-          <Link href="/reports/faulty-items" style={{ marginLeft: 'auto', fontSize: '0.8rem', color: 'var(--color-brand-gold)' }}>View →</Link>
+          <Link href="/reports/faulty-items" style={{ marginLeft: 'auto', fontSize: '0.8rem', color: 'var(--color-brand-silver)' }}>View →</Link>
         </div>
       )}
 
@@ -168,7 +168,7 @@ export default function Home() {
                     <div style={{ fontWeight: 600, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                       {item.label}
                       {item.badge !== undefined && item.badge > 0 && (
-                        <span style={{ fontSize: '0.7rem', background: 'rgba(211, 177, 103, 0.3)', padding: '2px 8px', borderRadius: '10px', color: 'var(--color-brand-gold)' }}>{item.badge}</span>
+                        <span style={{ fontSize: '0.7rem', background: 'rgba(232, 232, 232, 0.3)', padding: '2px 8px', borderRadius: '10px', color: 'var(--color-brand-silver)' }}>{item.badge}</span>
                       )}
                     </div>
                     <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '2px' }}>{item.desc}</div>

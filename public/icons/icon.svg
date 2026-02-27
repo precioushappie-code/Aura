@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#1e1e1e"/>
+  <path d="M256 100 L350 400 L162 400 Z" fill="none" stroke="#d4af37" stroke-width="20"/>
+  <text x="50%" y="65%" dominant-baseline="middle" text-anchor="middle" font-family="serif" font-size="120" fill="#d4af37">AURA</text>
+</svg>

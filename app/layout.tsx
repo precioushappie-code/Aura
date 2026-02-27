@@ -7,15 +7,23 @@ export const metadata: Metadata = {
   title: "AURA | Jewellery Business OS",
   description: "Complete Jewellery Business Operating System — Inventory, Sales & Reporting",
   manifest: "/manifest.json",
+  applicationName: "AURA",
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
     title: "AURA",
   },
+  formatDetection: {
+    telephone: false,
+  },
+  icons: {
+    icon: "/icons/icon-192x192.png",
+    apple: "/icons/apple-touch-icon.png",
+  },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#4b132f",
+  themeColor: "#501431",
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
@@ -29,7 +37,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <head>
-        <link rel="apple-touch-icon" href="/assets/logo_gold.png" />
+        <link rel="apple-touch-icon" href="/assets/logo_silver.png" />
       </head>
       <body className="antialiased">
         <AuthProvider>

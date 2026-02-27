@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html>
+
+<body style="margin:0; overflow:hidden; background:transparent;">
+    <img id="source" src="/assets/brand_template.png" style="display:none;" onload="processImage()">
+    <canvas id="canvas"></canvas>
+    <textarea id="base64_output" style="width:100%; height:200px; display:block;"></textarea>
+
+    <script>
+        function processImage() {
+            const img = document.getElementById('source');
+            const canvas = document.getElementById('canvas');
+            const ctx = canvas.getContext('2d');
+            const output = document.getElementById('base64_output');
+
+            // Known BBox: {"x":0,"y":7,"width":522,"height":168}
+            const bbox = { x: 0, y: 7, width: 522, height: 168 };
+
+            // Set canvas to exact logo size
+            canvas.width = bbox.width;
+            canvas.height = bbox.height;
+
+            // Draw cropped logo
+            ctx.drawImage(img, -bbox.x, -bbox.y);
+
+            // Remove Background (Maroon #501431)
+            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const data = imageData.data;
+            const targetR = 80, targetG = 20, targetB = 49;
+            const threshold = 40;
+
+            for (let i = 0; i < data.length; i += 4) {
+                if (Math.abs(data[i] - targetR) < threshold &&
+                    Math.abs(data[i + 1] - targetG) < threshold &&
+                    Math.abs(data[i + 2] - targetB) < threshold) {
+                    data[i + 3] = 0; // Transparent
+                }
+            }
+            ctx.putImageData(imageData, 0, 0);
+
+            // Output Base64
+            output.value = canvas.toDataURL('image/png');
+            document.body.classList.add('ready');
+        }
+    </script>
+</body>
+
+</html>

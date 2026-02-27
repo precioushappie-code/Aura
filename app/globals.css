@@ -1,32 +1,32 @@
 @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap');
 
 :root {
-  /* Aura Brand Palette - Exact Hex Codes */
-  --color-brand-purple: #4b132f;
-  --color-brand-mauve: #b19388;
-  --color-brand-silver: #cccccb;
-  --color-brand-gold: #d3b167;
-  --color-brand-bronze: #a57933;
+  /* Aura Brand Palette - Refined from Logo (Silver Edition) */
+  --color-brand-purple: #2a0a18;
+  --color-brand-mauve: #5e2c42;
+  --color-brand-silver: #e8e8e8;
+  --color-brand-platinum: #a0a0a0;
+
+  /* REMAPPED GOLD TO SILVER/GREY */
+  --color-brand-gold: #e8e8e8;
+  /* Mapped to Silver */
+  --color-brand-bronze: #505050;
+  /* Mapped to Slate Grey */
 
   /* Derived Shades */
-  --color-purple-900: #2d0b1c;
-  /* Darker version for BG */
-  --color-purple-800: #3c1026;
+  --color-purple-900: #1a0510;
+  --color-purple-800: #2d0b1c;
 
   --bg-app: var(--color-brand-purple);
-  --bg-card: rgba(75, 19, 47, 0.6);
-  /* Brand Purple with opacity */
-  --bg-input: rgba(177, 147, 136, 0.2);
-  /* Mauve tint */
+  --bg-card: rgba(42, 10, 24, 0.7);
+  --bg-input: rgba(255, 255, 255, 0.05);
 
   --text-primary: var(--color-brand-silver);
-  /* Silver text for readability */
-  --text-secondary: rgba(204, 204, 203, 0.7);
-  --text-accent: var(--color-brand-gold);
+  --text-secondary: rgba(232, 232, 232, 0.6);
+  --text-accent: var(--color-brand-silver);
 
-  --border-subtle: rgba(211, 177, 103, 0.3);
-  /* Gold trace */
-  --border-accent: var(--color-brand-gold);
+  --border-subtle: rgba(255, 255, 255, 0.15);
+  --border-accent: var(--color-brand-platinum);
 
   /* Spacing */
   --space-xs: 0.25rem;
@@ -37,15 +37,15 @@
   --space-2xl: 3rem;
 
   /* Typography */
-  --font-serif: "Times New Roman", serif;
-  /* Fallback for Glitten/Logo font */
+  --font-serif: "Cinzel", serif;
   --font-sans: system-ui, -apple-system, sans-serif;
 
   /* Animation */
   --transition-fast: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   --transition-medium: 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-  --shadow-gold: 0 4px 20px rgba(211, 177, 103, 0.15);
-  --shadow-glass: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+  --shadow-gold: 0 4px 20px rgba(200, 200, 200, 0.1);
+  /* Silver shadow */
+  --shadow-glass: 0 8px 32px 0 rgba(0, 0, 0, 0.4);
 }
 
 * {
@@ -56,11 +56,11 @@
 
 body {
   background-color: #1a0510;
+  background-color: #1a0510;
   background-image:
-    radial-gradient(circle at 0% 0%, rgba(211, 177, 103, 0.15) 0%, transparent 50%),
-    radial-gradient(circle at 100% 0%, rgba(75, 19, 47, 0.4) 0%, transparent 50%),
-    radial-gradient(circle at 100% 100%, rgba(211, 177, 103, 0.1) 0%, transparent 50%),
-    radial-gradient(circle at 0% 100%, rgba(75, 19, 47, 0.4) 0%, transparent 50%);
+    radial-gradient(circle at 50% 0%, rgba(94, 44, 66, 0.2) 0%, transparent 60%),
+    radial-gradient(circle at 100% 0%, rgba(42, 10, 24, 0.6) 0%, transparent 50%),
+    radial-gradient(circle at 0% 100%, rgba(42, 10, 24, 0.6) 0%, transparent 50%);
   color: var(--text-primary);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
@@ -81,10 +81,11 @@ a {
 }
 
 .card {
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(42, 10, 24, 0.4);
+  /* Darker, more maroon base */
   border: 1px solid rgba(255, 255, 255, 0.1);
-  border-top: 1px solid rgba(255, 255, 255, 0.3);
-  border-left: 1px solid rgba(255, 255, 255, 0.3);
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
+  border-left: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: 24px;
   padding: var(--space-lg);
   backdrop-filter: blur(40px);
@@ -102,7 +103,8 @@ a {
   left: -100%;
   width: 100%;
   height: 100%;
-  background: linear-gradient(120deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+  background: linear-gradient(120deg, transparent, rgba(232, 232, 232, 0.05), transparent);
+  /* Silver sheen */
   transition: 0.6s;
 }
 
@@ -111,9 +113,11 @@ a {
 }
 
 .card:hover {
-  background: rgba(255, 255, 255, 0.05);
-  border-color: rgba(211, 177, 103, 0.4);
-  box-shadow: 0 15px 40px rgba(0, 0, 0, 0.4), 0 0 20px rgba(211, 177, 103, 0.1);
+  background: rgba(42, 10, 24, 0.6);
+  border-color: rgba(232, 232, 232, 0.3);
+  /* Silver border */
+  box-shadow: 0 15px 40px rgba(0, 0, 0, 0.4), 0 0 20px rgba(232, 232, 232, 0.05);
+  /* Silver glow */
   transform: translateY(-4px);
 }
 
@@ -134,13 +138,14 @@ a {
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, var(--color-brand-gold) 0%, var(--color-brand-bronze) 100%);
+  background: linear-gradient(135deg, #e8e8e8 0%, #a0a0a0 100%);
+  /* Silver Gradient */
   color: #1a0510;
-  box-shadow: 0 4px 15px rgba(165, 121, 51, 0.3);
+  box-shadow: 0 4px 15px rgba(160, 160, 160, 0.3);
   position: relative;
   overflow: hidden;
   z-index: 1;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.4);
 }
 
 .btn-primary::after {
@@ -150,7 +155,8 @@ a {
   left: 0;
   width: 100%;
   height: 100%;
-  background: linear-gradient(135deg, var(--color-brand-bronze) 0%, var(--color-brand-gold) 100%);
+  background: linear-gradient(135deg, #a0a0a0 0%, #e8e8e8 100%);
+  /* Reverse Silver */
   opacity: 0;
   z-index: -1;
   transition: opacity var(--transition-fast);
@@ -161,12 +167,12 @@ a {
 }
 
 .btn-primary:hover {
-  box-shadow: 0 6px 20px rgba(211, 177, 103, 0.5);
+  box-shadow: 0 6px 20px rgba(232, 232, 232, 0.4);
   transform: translateY(-2px);
 }
 
 .text-gradient-gold {
-  background: linear-gradient(to right, #fbf5b7, #bf953f, #b38728, #fbf5b7);
+  background: linear-gradient(to right, #ffffff, #a0a0a0, #6e6e6e, #ffffff);
   background-size: 200% auto;
   background-clip: text;
   -webkit-background-clip: text;

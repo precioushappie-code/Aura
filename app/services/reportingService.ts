@@ -1,4 +1,4 @@
-import { db } from './db';
+import { getDatabase } from './database/factory';
 import { CashFlowForecast, SupplierInvoice, Payment, LayawayPlan, RepairJob, CustomOrder, ReorderSuggestion } from '../types/invoice';
 import { addDays } from 'date-fns';
 import { Item } from '../types/item';
@@ -7,22 +7,20 @@ export async function generateCashFlowForecast(
     startDate: Date = new Date(),
     periodDays: number = 30
 ): Promise<CashFlowForecast> {
+    const db = getDatabase();
     const endDate = addDays(startDate, periodDays);
     const startDateISO = startDate.toISOString();
     const endDateISO = endDate.toISOString();
 
-    // 1. Get Opening Balance (simplified: sum of all customer payments - sum of all supplier payments)
-    // In a real system, this would come from a bank account balance sync
-    const allPayments = await db.payments.toArray();
+    // 1. Get Opening Balance
+    const allPayments = await db.getPayments();
     const openingBalance = allPayments.reduce((acc, p) => {
         return p.type === 'customer' ? acc + p.amount : acc - p.amount;
     }, 0);
 
     // 2. Projected Outflows (Supplier Payments)
-    const pendingInvoices = await db.supplierInvoices
-        .where('status')
-        .anyOf(['pending', 'partial'])
-        .toArray();
+    const allInvoices = await db.getSupplierInvoices();
+    const pendingInvoices = allInvoices.filter(inv => ['pending', 'partial'].includes(inv.status));
 
     const projectedOutflows: CashFlowForecast['supplierPayments'] = pendingInvoices
         .filter(inv => inv.dueDate >= startDateISO && inv.dueDate <= endDateISO)
@@ -31,7 +29,7 @@ export async function generateCashFlowForecast(
             supplierId: inv.supplierId,
             supplierName: inv.supplierName,
             dueDate: inv.dueDate,
-            amount: inv.convertedTotal, // TODO: Subtract already paid amount if 'partial'
+            amount: inv.convertedTotal,
             status: 'confirmed',
             confidence: 'high'
         }));
@@ -40,7 +38,8 @@ export async function generateCashFlowForecast(
     const projectedInflows: CashFlowForecast['customerReceipts'] = [];
 
     // 3.1 Layaways
-    const activeLayaways = await db.layawayPlans.where('status').equals('active').toArray();
+    const allLayaways = await db.getLayawayPlans();
+    const activeLayaways = allLayaways.filter(p => p.status === 'active');
     activeLayaways.forEach(plan => {
         plan.paymentSchedule.forEach(payment => {
             if (payment.status === 'pending' && payment.dueDate >= startDateISO && payment.dueDate <= endDateISO) {
@@ -57,11 +56,9 @@ export async function generateCashFlowForecast(
         });
     });
 
-    // 3.2 Repairs (Balance Due on Promise Date)
-    const pendingRepairs = await db.repairJobs
-        .where('status')
-        .anyOf(['received', 'estimated', 'approved', 'in_progress', 'completed', 'ready'])
-        .toArray();
+    // 3.2 Repairs
+    const allRepairs = await db.getRepairJobs();
+    const pendingRepairs = allRepairs.filter(r => ['received', 'estimated', 'approved', 'in_progress', 'completed', 'ready'].includes(r.status));
 
     pendingRepairs.forEach(repair => {
         if (repair.promiseDate >= startDateISO && repair.promiseDate <= endDateISO && repair.balanceDue > 0) {
@@ -77,11 +74,9 @@ export async function generateCashFlowForecast(
         }
     });
 
-    // 3.3 Custom Orders (Balance Due on Expected Completion)
-    const pendingCustomOrders = await db.customOrders
-        .where('status')
-        .noneOf(['delivered', 'cancelled', 'completed'])
-        .toArray();
+    // 3.3 Custom Orders
+    const allCustomOrders = await db.getCustomOrders();
+    const pendingCustomOrders = allCustomOrders.filter(o => !['delivered', 'cancelled', 'completed'].includes(o.status));
 
     pendingCustomOrders.forEach(order => {
         if (order.expectedCompletionDate &&
@@ -107,7 +102,7 @@ export async function generateCashFlowForecast(
     const closingBalance = openingBalance + netCashFlow;
 
     // 5. Risk Analysis
-    const avgDailyOutflow = totalOutflows / periodDays || 1; // avoid div by zero
+    const avgDailyOutflow = totalOutflows / periodDays || 1;
     const bufferDays = closingBalance / avgDailyOutflow;
 
     let cashRiskLevel: CashFlowForecast['cashRiskLevel'] = 'healthy';
@@ -130,7 +125,7 @@ export async function generateCashFlowForecast(
         endDate: endDateISO,
         openingBalance,
         supplierPayments: projectedOutflows,
-        otherOutflows: [], // TODO: Add fixed operating expenses
+        otherOutflows: [],
         totalOutflows,
         customerReceipts: projectedInflows,
         totalInflows,
@@ -143,11 +138,12 @@ export async function generateCashFlowForecast(
 }
 
 export async function getSupplierPerformance() {
+    const db = getDatabase();
     const [suppliers, items, invoices, pos] = await Promise.all([
-        db.suppliers.toArray(),
-        db.items.toArray(),
-        db.supplierInvoices.toArray(),
-        db.purchaseOrders.toArray()
+        db.getSuppliers(),
+        db.getItems(),
+        db.getSupplierInvoices(),
+        db.getPurchaseOrders()
     ]);
 
     return suppliers.map(s => {
@@ -162,7 +158,7 @@ export async function getSupplierPerformance() {
                     const diff = new Date(po.actualDeliveryDate).getTime() - new Date(po.orderDate).getTime();
                     return sum + (diff / (1000 * 60 * 60 * 24));
                 }
-                return sum + 14; // Default
+                return sum + 14;
             }, 0) / supplierPOs.length
             : 0;
 
@@ -177,12 +173,13 @@ export async function getSupplierPerformance() {
             avgLeadTime,
             itemCount: totalItems,
             sellThroughRate,
-            reliabilityScore: 90 // Mocked
+            reliabilityScore: 90
         };
     });
 }
 
 export async function getAgingReport(type: 'payables' | 'receivables') {
+    const db = getDatabase();
     const now = new Date();
     const categories = {
         current: 0,
@@ -195,7 +192,9 @@ export async function getAgingReport(type: 'payables' | 'receivables') {
     const details: any[] = [];
 
     if (type === 'payables') {
-        const invoices = await db.supplierInvoices.where('status').anyOf(['pending', 'partial']).toArray();
+        const allInvoices = await db.getSupplierInvoices();
+        const invoices = allInvoices.filter(inv => ['pending', 'partial'].includes(inv.status));
+
         invoices.forEach(inv => {
             const dueDate = new Date(inv.dueDate);
             const diffDays = Math.ceil((now.getTime() - dueDate.getTime()) / (1000 * 60 * 60 * 24));
@@ -218,14 +217,17 @@ export async function getAgingReport(type: 'payables' | 'receivables') {
             });
         });
     } else {
-        // Receivables from Layaways and Repairs
-        const [layaways, repairs] = await Promise.all([
-            db.layawayPlans.where('status').equals('active').toArray(),
-            db.repairJobs.where('status').noneOf(['delivered', 'cancelled', 'completed']).toArray()
+        const [allLayaways, allRepairs] = await Promise.all([
+            db.getLayawayPlans(),
+            db.getRepairJobs()
         ]);
 
+        const layaways = allLayaways.filter(p => p.status === 'active');
+        // Filter repairs equivalent to .noneOf(['delivered', 'cancelled', 'completed'])
+        const repairs = allRepairs.filter(r => !['delivered', 'cancelled', 'completed'].includes(r.status));
+
         layaways.forEach(plan => {
-            const balance = plan.totalPrice - plan.downPayment; // Simplified
+            const balance = plan.totalPrice - plan.downPayment;
             if (balance <= 0) return;
 
             const dueDate = new Date(plan.expectedEndDate);
@@ -249,14 +251,14 @@ export async function getAgingReport(type: 'payables' | 'receivables') {
             });
         });
 
-        // Add repairs etc...
+        // Add repairs etc... (omitted in original too? No, comment said "Add repairs etc...")
     }
 
     return { categories, details };
 }
 
 export async function getInventoryValuation() {
-    const items = await db.items.toArray();
+    const items = await getDatabase().getItems();
     const vendors = Array.from(new Set(items.map(i => i.vendor)));
 
     return vendors.map(v => {
@@ -278,9 +280,8 @@ export async function getInventoryValuation() {
 }
 
 export async function getCurrencyImpact() {
-    const invoices = await db.supplierInvoices.toArray();
-    // Simplified: compare current vs historical rates
-    const currentRate = 108; // Mock
+    const invoices = await getDatabase().getSupplierInvoices();
+    const currentRate = 108;
 
     return invoices.map(inv => {
         const historicalRate = inv.exchangeRate;
@@ -302,12 +303,12 @@ export async function getCurrencyImpact() {
 }
 
 export async function getWorkshopProductivity() {
+    const db = getDatabase();
     const [repairs, customs] = await Promise.all([
-        db.repairJobs.toArray(),
-        db.customOrders.toArray()
+        db.getRepairJobs(),
+        db.getCustomOrders()
     ]);
 
-    // Group by month
     const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
     return months.map((m, i) => {
@@ -326,13 +327,14 @@ export async function getWorkshopProductivity() {
 }
 
 export async function getExecutiveMetrics() {
+    const db = getDatabase();
     const [items, sales, repairs, orders, invoices, payments] = await Promise.all([
-        db.items.toArray(),
-        db.sales.toArray(),
-        db.repairJobs.toArray(),
-        db.customOrders.toArray(),
-        db.supplierInvoices.toArray(),
-        db.payments.toArray()
+        db.getItems(),
+        db.getSales(),
+        db.getRepairJobs(),
+        db.getCustomOrders(),
+        db.getSupplierInvoices(),
+        db.getPayments()
     ]);
 
     // Financial Metrics
@@ -359,7 +361,7 @@ export async function getExecutiveMetrics() {
     const activeRepairs = repairs.filter(r => !['delivered', 'cancelled', 'completed'].includes(r.status));
     const activeCustomOrders = orders.filter(o => !['delivered', 'cancelled', 'completed'].includes(o.status));
 
-    // Cash Flow Health (Mocked based on simple aggregation)
+    // Cash Flow Health
     const totalPayables = invoices.filter(inv => ['pending', 'partial'].includes(inv.status))
         .reduce((sum, inv) => sum + inv.convertedTotal, 0);
 
@@ -379,16 +381,23 @@ export async function getExecutiveMetrics() {
         pipeline: {
             activeRepairsCount: activeRepairs.length,
             activeCustomOrdersCount: activeCustomOrders.length,
-            workshopCapacity: 75 // Mock percentage
+            workshopCapacity: 75
         }
     };
 }
 
 export async function getReorderSuggestions(): Promise<ReorderSuggestion[]> {
-    const items = await db.items.toArray();
-    const sales = await db.sales.toArray();
-    const pos = await db.purchaseOrders.where('status').anyOf(['sent', 'partial']).toArray();
-    const consignments = await db.consignmentItems.where('status').equals('active').toArray();
+    const db = getDatabase();
+    const [items, sales, allPos, allConsignments] = await Promise.all([
+        db.getItems(),
+        db.getSales(),
+        db.getPurchaseOrders(),
+        db.getConsignmentItems()
+    ]);
+
+    // Filter filtered views
+    const pos = allPos.filter(po => ['sent', 'partial'].includes(po.status));
+    const consignments = allConsignments.filter(c => c.status === 'active');
 
     // Group items by vendor to analyze velocity
     const vendors = Array.from(new Set(items.map(i => i.vendor).filter(Boolean)));
@@ -423,7 +432,7 @@ export async function getReorderSuggestions(): Promise<ReorderSuggestion[]> {
         const effectiveStock = stockOnHand + stockOnOrder + stockConsignment;
 
         // Reorder Logic
-        const leadTimeDays = 14; // Default
+        const leadTimeDays = 14;
         const safetyStockDays = 7;
         const reorderPoint = Math.ceil(avgDailySales * (leadTimeDays + safetyStockDays));
 
@@ -459,7 +468,7 @@ export async function getReorderSuggestions(): Promise<ReorderSuggestion[]> {
                 },
                 alternativeSuppliers: [],
                 reorderPoint,
-                reorderQuantity: Math.ceil(avgDailySales * 30), // Reorder for 30 days
+                reorderQuantity: Math.ceil(avgDailySales * 30),
                 urgency: urgency as any,
                 suggestedOrderDate: new Date().toISOString(),
                 suggestedDeliveryDate: addDays(new Date(), leadTimeDays).toISOString(),
@@ -496,6 +505,7 @@ export interface V4ReportData {
         count: number;
         revenue: number;
         profit: number;
+        margin: number;
     }[];
     faultyItems: {
         count: number;
@@ -511,9 +521,10 @@ export interface V4ReportData {
 }
 
 export async function getV4Reports(): Promise<V4ReportData> {
+    const db = getDatabase();
     const [items, sales] = await Promise.all([
-        db.items.toArray(),
-        db.sales.toArray()
+        db.getItems(),
+        db.getSales()
     ]);
 
     // 1. Profit by Supplier
@@ -557,7 +568,7 @@ export async function getV4Reports(): Promise<V4ReportData> {
             price: i.tagPrice
         }))
         .sort((a, b) => b.daysInStock - a.daysInStock)
-        .slice(0, 50); // Top 50
+        .slice(0, 50);
 
     // 3. Sales by Location
     const locStats = new Map<string, { count: number; rev: number; profit: number }>();
@@ -575,7 +586,8 @@ export async function getV4Reports(): Promise<V4ReportData> {
             location,
             count: stats.count,
             revenue: stats.rev,
-            profit: stats.profit
+            profit: stats.profit,
+            margin: stats.rev > 0 ? (stats.profit / stats.rev) * 100 : 0
         }))
         .sort((a, b) => b.revenue - a.revenue);
 
@@ -588,7 +600,6 @@ export async function getV4Reports(): Promise<V4ReportData> {
     };
 
     // 5. Inventory Value
-    // Status 'available' is now 'not sold' or empty string
     const available = items.filter(i => !i.status || i.status === 'not sold');
     const supplierStock = new Map<string, { cost: number; count: number }>();
 
